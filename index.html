@@ -184,17 +184,21 @@
                                                 .viewer[hidden] { display: none; }
                                 .viewer-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; background: #fff; }
                                 .viewer-close { position: absolute; top: 12px; right: 12px; background: transparent; color: var(--fg); border: 1px solid var(--accent); border-radius: 6px; padding: 8px 14px; font: inherit; cursor: pointer; }
-                                .viewer-close:hover { background: var(--accent); color: var(--bg); }
-                </style>
+                                                                .viewer-close:hover { background: var(--accent); color: var(--bg); }
+                                                                #app #add-header { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; background: linear-gradient(135deg, #c084fc, #8b5cf6); color: #140b29; border: 1px solid rgba(255,255,255,0.28); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; box-shadow: 0 4px 14px rgba(139,92,246,0.42), inset 0 1px 0 rgba(255,255,255,0.35); transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease; }
+                                                                #app #add-header svg { width: 15px; height: 15px; flex: none; }
+                                                                #app #add-header:hover { background: linear-gradient(135deg, #d8b4fe, #9333ea); color: #140b29; filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(192,132,252,0.58), inset 0 1px 0 rgba(255,255,255,0.5); }
+                                                                #app #add-header:active { transform: translateY(0) scale(0.97); box-shadow: 0 2px 8px rgba(139,92,246,0.35); }
+                                                </style>
                 </head>
                 <body>
                 <main id="app">
                     <div id="sections"></div>
                     <div class="addbar">
                         <input id="new-header" type="text" placeholder="New header (e.g. Aadhar Card)" aria-label="New header">
-                        <button id="add-header" type="button">Add header</button>
-                        <button id="del-mode" type="button" title="Show / hide delete buttons" aria-label="Show or hide delete buttons" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-                    </div>
+                        <button id="add-header" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Add header</button>
+                                                <button id="del-mode" type="button" title="Show / hide delete buttons" aria-label="Show or hide delete buttons" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                                            </div>
                 </main>
                 <script type="module">
                 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
