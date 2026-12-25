@@ -20,8 +20,8 @@
                                 #app input, #app textarea { background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font: inherit; }
                                 #app input::placeholder, #app textarea::placeholder { color: var(--muted); opacity: 1; }
                                 #app input:focus, #app textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-                                                                                                #app button { background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 12px; font: inherit; cursor: pointer; }
-                                #app button:hover, #app button:active { background: var(--accent); color: #000000; border-color: #00F5D4; outline: 1px solid #00FF85; outline-offset: 1px; }
+                                                                                                                                #app button { background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 2px; padding: 8px 12px; font: inherit; cursor: pointer; }
+                                #app button:hover, #app button:active { background: var(--accent); color: #000000; border-color: #00FF85; outline: 1px solid #00FF85; outline-offset: 1px; }
                                 #app button:focus-visible { outline: 1px solid #00FF85; outline-offset: 1px; }
                                 .addbar { display: flex; gap: 8px; padding: 12px; background: var(--surface); border-top: 1px solid var(--border); }
                 .addbar input { flex: 1; min-width: 0; }
@@ -184,11 +184,11 @@
                                 .viewer { position: fixed; inset: 0; z-index: 200; background: rgba(0,4,50,0.96); display: flex; align-items: center; justify-content: center; padding: 16px; }
                                                 .viewer[hidden] { display: none; }
                                 .viewer-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; background: #000000; border: 1px solid #FFFFFF; }
-                                                                                                .viewer-close { position: absolute; top: 12px; right: 12px; background: #232326; color: #FFFFFF; border: 1px solid #FFFFFF; border-radius: 4px; padding: 8px 14px; font: inherit; cursor: pointer; }
-                                                                .viewer-close:hover, .viewer-close:active, .viewer-close:focus-visible { background: #FF3D5A; color: #FFFFFF; border-color: #00F5D4; outline: 1px solid #00FF85; outline-offset: 1px; }
-                                                                #app #add-header { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; background: #00FF85; color: #000000; border: 1px solid #FFFFFF; border-radius: 4px; padding: 8px 16px; font: inherit; font-weight: 700; transition: transform 0.16s ease, filter 0.16s ease; }
+                                                                                                .viewer-close { position: absolute; top: 12px; right: 12px; background: #232326; color: #FFFFFF; border: 1px solid #FFFFFF; border-radius: 2px; padding: 8px 14px; font: inherit; cursor: pointer; }
+                                                                .viewer-close:hover, .viewer-close:active, .viewer-close:focus-visible { background: #FF3D5A; color: #FFFFFF; border-color: #00FF85; outline: 1px solid #00FF85; outline-offset: 1px; }
+                                                                #app #add-header { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; background: #00FF85; color: #000000; border: 1px solid #FFFFFF; border-radius: 2px; padding: 8px 16px; font: inherit; font-weight: 700; transition: transform 0.16s ease, filter 0.16s ease; }
                                                                 #app #add-header svg { width: 15px; height: 15px; flex: none; }
-                                                                #app #add-header:hover, #app #add-header:focus-visible { background: #00FF85; color: #000000; border-color: #00F5D4; outline: 1px solid #00FF85; outline-offset: 1px; filter: brightness(1.08); transform: translateY(-1px); }
+                                                                #app #add-header:hover, #app #add-header:focus-visible { background: #00FF85; color: #000000; border-color: #00FF85; outline: 1px solid #00FF85; outline-offset: 1px; filter: brightness(1.08); transform: translateY(-1px); }
                                                                                                                                 #app #add-header:active { outline: 1px solid #00FF85; outline-offset: 1px; transform: translateY(0) scale(0.97); }
                                                                 #app button:hover, #app button:active, #app button:focus-visible { outline: 1px solid #00FF85; outline-offset: 1px; }
                                                 </style>
