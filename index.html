@@ -191,12 +191,30 @@
                                                                 #app #add-header:hover, #app #add-header:focus-visible { background: #00FF85; color: #000000; border-color: #00FF85; outline: 1px solid #00FF85; outline-offset: 1px; filter: brightness(1.08); transform: translateY(-1px); }
                                                                                                                                 #app #add-header:active { outline: 1px solid #00FF85; outline-offset: 1px; transform: translateY(0) scale(0.97); }
                                                                 #app button:hover, #app button:active, #app button:focus-visible { outline: 1px solid #00FF85; outline-offset: 1px; }
-                                                </style>
+                                                                                #filter-bar { position: sticky; top: 0; z-index: 20; height: 40px; flex: 0 0 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #000432; border-bottom: 1px solid #FFFFFF; }
+                                                                                #search-box { flex: 1; min-width: 0; height: 28px; padding: 4px 10px; }
+                                                                                #app #filter-pending { flex: none; white-space: nowrap; height: 28px; padding: 0 10px; }
+                                                                                #app #filter-pending.active { background: #00FF85; color: #000000; border-color: #00FF85; font-weight: 700; }
+                                                                                #stats-badge { flex: none; white-space: nowrap; font-size: 12px; font-weight: 700; color: #00FF85; border: 1px solid #FFFFFF; border-radius: 2px; padding: 4px 8px; }
+                                                                                #app .section.filtered-out { display: none !important; }
+                                                                                #mini-toast { position: fixed; right: 14px; bottom: 14px; z-index: 300; background: #00FF85; color: #000000; border-radius: 4px; font-size: 12px; font-weight: 700; padding: 6px 12px; pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity 0.16s ease, transform 0.16s ease; }
+                                                                                #mini-toast.show { opacity: 1; transform: translateY(0); }
+                                                                                .viewer-name { position: absolute; top: 12px; left: 12px; max-width: calc(100% - 230px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #232326; color: #FFFFFF; border: 1px solid #FFFFFF; border-radius: 2px; padding: 8px 12px; font-size: 12px; }
+                                                                                .viewer-dl { position: absolute; top: 12px; right: 94px; background: #232326; color: #FFFFFF; border: 1px solid #FFFFFF; border-radius: 2px; padding: 8px 14px; font: inherit; cursor: pointer; }
+                                                                                .viewer-dl:hover, .viewer-dl:active, .viewer-dl:focus-visible { background: #00FF85; color: #000000; border-color: #00FF85; outline: 1px solid #00FF85; outline-offset: 1px; }
+                                                                                .viewer-img { cursor: zoom-in; transition: transform 0.18s ease; }
+                                                                                .viewer-img.zoomed { transform: scale(2); cursor: zoom-out; }
+                                                                                                                </style>
                 </head>
                 <body>
-                <main id="app">
-                    <div id="sections"></div>
-                    <div class="addbar">
+                                <main id="app">
+                                    <div id="filter-bar">
+                                        <input id="search-box" type="search" placeholder="Search title, details, email, mobile..." aria-label="Search sections">
+                                        <button id="filter-pending" type="button" aria-pressed="false">Pending Only</button>
+                                        <span id="stats-badge">0/0 READY</span>
+                                    </div>
+                                    <div id="sections"></div>
+                                    <div class="addbar">
                         <input id="new-header" type="text" placeholder="New header (e.g. Aadhar Card)" aria-label="New header">
                         <button id="add-header" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Add header</button>
                                                 <button id="del-mode" type="button" title="Show / hide delete buttons" aria-label="Show or hide delete buttons" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
@@ -267,28 +285,89 @@
                 emptyEl.textContent = "No headers yet. Add one below.";
                 sectionsEl.appendChild(emptyEl);
                 
-                const viewer = document.createElement("div");
-                viewer.className = "viewer";
-                viewer.hidden = true;
-                viewer.innerHTML = `<button type="button" class="viewer-close" aria-label="Close">Close</button><img class="viewer-img" alt="">`;
-                document.body.appendChild(viewer);
-                const viewerImg = viewer.querySelector(".viewer-img");
-                
-                function closeViewer() {
-                    viewer.hidden = true;
-                    viewerImg.removeAttribute("src");
-                }
-                viewer.addEventListener("click", (e) => { if (e.target !== viewerImg) closeViewer(); });
-                document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !viewer.hidden) closeViewer(); });
-                
-                function openViewer(f) {
-                    const imgExt = /\.(jpe?g|png|gif|webp|svg|avif|bmp)(\?|$)/i;
-                    const isImg = (f.type || "").startsWith("image/") || imgExt.test(f.url || "") || imgExt.test(f.name || "");
-                    if (!isImg) { window.open(f.url, "_blank", "noopener"); return; }
-                    viewerImg.src = f.url;
-                    viewerImg.alt = f.name || "";
-                    viewer.hidden = false;
-                }
+                const miniToast = document.createElement("div");
+                                miniToast.id = "mini-toast";
+                                document.body.appendChild(miniToast);
+                                var miniToastTimer = null;
+                                function showMiniToast(msg) {
+                                    miniToast.textContent = msg;
+                                    miniToast.classList.add("show");
+                                    clearTimeout(miniToastTimer);
+                                    miniToastTimer = setTimeout(() => { miniToast.classList.remove("show"); }, 1400);
+                                }
+                                function copyFieldValue(val) {
+                                    var txt = String(val || "").trim();
+                                    if (!txt) return;
+                                    var done = () => { showMiniToast("Copied: " + txt.slice(0, 32)); };
+                                    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                                        navigator.clipboard.writeText(txt).then(done).catch(() => {
+                                            try {
+                                                var ta = document.createElement("textarea");
+                                                ta.value = txt;
+                                                ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+                                                document.body.appendChild(ta);
+                                                ta.select();
+                                                document.execCommand("copy");
+                                                ta.remove();
+                                                done();
+                                            } catch (e) {}
+                                        });
+                                    } else {
+                                        try {
+                                            var ta2 = document.createElement("textarea");
+                                            ta2.value = txt;
+                                            ta2.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+                                            document.body.appendChild(ta2);
+                                            ta2.select();
+                                            document.execCommand("copy");
+                                            ta2.remove();
+                                            done();
+                                        } catch (e) {}
+                                    }
+                                }
+                                
+                                const viewer = document.createElement("div");
+                                viewer.className = "viewer";
+                                viewer.hidden = true;
+                                viewer.innerHTML = `<div class="viewer-name"></div><button type="button" class="viewer-dl" aria-label="Download">Download</button><button type="button" class="viewer-close" aria-label="Close">Close</button><img class="viewer-img" alt="">`;
+                                document.body.appendChild(viewer);
+                                const viewerImg = viewer.querySelector(".viewer-img");
+                                const viewerName = viewer.querySelector(".viewer-name");
+                                const viewerDl = viewer.querySelector(".viewer-dl");
+                                const viewerClose = viewer.querySelector(".viewer-close");
+                                var viewerFile = null;
+                                
+                                function closeViewer() {
+                                    viewer.hidden = true;
+                                    viewerFile = null;
+                                    viewerName.textContent = "";
+                                    viewerImg.classList.remove("zoomed");
+                                    viewerImg.removeAttribute("src");
+                                }
+                                viewerDl.addEventListener("click", (e) => {
+                                    e.stopPropagation();
+                                    if (viewerFile) downloadFile(viewerFile);
+                                });
+                                viewerImg.addEventListener("click", (e) => {
+                                    e.stopPropagation();
+                                    viewerImg.classList.toggle("zoomed");
+                                });
+                                viewer.addEventListener("click", (e) => {
+                                    if (e.target === viewer || e.target === viewerClose) closeViewer();
+                                });
+                                document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !viewer.hidden) closeViewer(); });
+                                
+                                function openViewer(f) {
+                                    const imgExt = /\.(jpe?g|png|gif|webp|svg|avif|bmp)(\?|$)/i;
+                                    const isImg = (f.type || "").startsWith("image/") || imgExt.test(f.url || "") || imgExt.test(f.name || "");
+                                    if (!isImg) { window.open(f.url, "_blank", "noopener"); return; }
+                                    viewerFile = f;
+                                    viewerName.textContent = f.name || "Image";
+                                    viewerImg.classList.remove("zoomed");
+                                    viewerImg.src = f.url;
+                                    viewerImg.alt = f.name || "";
+                                    viewer.hidden = false;
+                                }
                 
                 function fmtSize(n) {
                     if (n < 1024) return `${n} B`;
@@ -441,22 +520,34 @@
                         }
                         r.status.textContent = failed ? `Upload failed: ${failed}` : "";
                     });
-                    const delBtn = box.querySelector(".s-del");
-                    delBtn.addEventListener("click", async () => {
-                        gone = true;
-                        clearTimeout(timer);
-                        try {
-                            const mine = filesData.filter((f) => f.folder === id);
-                            for (const f of mine) { await window.fileSync.deleteFile(f); }
-                            await remove(secRef);
-                        } catch (err) {
-                            gone = false;
-                            delBtn.textContent = "Delete";
-                            delBtn.classList.remove("armed");
-                            r.status.textContent = "Delete failed. Try again.";
-                            console.error(err);
-                        }
-                    });
+                    [r.title, r.email, r.mobile].forEach((inp) => {
+                                            inp.addEventListener("dblclick", () => { copyFieldValue(inp.value); });
+                                        });
+                                        const delBtn = box.querySelector(".s-del");
+                                        var armTimer = null;
+                                        delBtn.addEventListener("click", async () => {
+                                            if (!delBtn.classList.contains("armed")) {
+                                                delBtn.classList.add("armed");
+                                                clearTimeout(armTimer);
+                                                armTimer = setTimeout(() => { delBtn.classList.remove("armed"); }, 3000);
+                                                return;
+                                            }
+                                            clearTimeout(armTimer);
+                                            delBtn.classList.remove("armed");
+                                            gone = true;
+                                            clearTimeout(timer);
+                                            try {
+                                                const mine = filesData.filter((f) => f.folder === id);
+                                                for (const f of mine) { await window.fileSync.deleteFile(f); }
+                                                await remove(secRef);
+                                            } catch (err) {
+                                                gone = false;
+                                                delBtn.textContent = "Delete";
+                                                delBtn.classList.remove("armed");
+                                                r.status.textContent = "Delete failed. Try again.";
+                                                console.error(err);
+                                            }
+                                        });
                     return r;
                 }
                 
@@ -560,28 +651,70 @@
                         r.dots.forEach((d) => { var c = (s.colors && s.colors[d.dataset.f]) || "r"; d.dataset.c = c; r[d.dataset.f].dataset.c = c; });
                         r.hard.classList.toggle("on", !!s.hardCopy);
                         r.hard.setAttribute("aria-pressed", s.hardCopy ? "true" : "false");
-                        r.hard.disabled = false;
-                        renderFiles(r, id);
-                    });
-                }
-                
-                async function addHeader() {
-                    const title = newHeaderEl.value.trim();
-                    if (!title) return;
-                    newHeaderEl.value = "";
-                    try {
-                        await set(push(dbRef(db, SECTIONS)), { title, details: "", created: Date.now() });
-                    } catch (err) {
-                        console.error(err);
-                        newHeaderEl.value = title;
-                    }
-                }
-                document.getElementById("add-header").addEventListener("click", addHeader);
-                document.getElementById("del-mode").addEventListener("click", function () { var on = document.getElementById("app").classList.toggle("del-mode"); this.setAttribute("aria-pressed", on ? "true" : "false"); });
-                newHeaderEl.addEventListener("keydown", (e) => { if (e.key === "Enter") addHeader(); });
-                
-                onValue(dbRef(db, SECTIONS), (snap) => { sectionsData = snap.val() || {}; render(); });
-                window.fileSync.listenFiles((list) => { filesData = list; render(); });
-                </script>
+                                                r.hard.disabled = false;
+                                                renderFiles(r, id);
+                                            });
+                                            applyFilters();
+                                        }
+                                        
+                                        const searchBoxEl = document.getElementById("search-box");
+                                        const filterPendingEl = document.getElementById("filter-pending");
+                                        const statsBadgeEl = document.getElementById("stats-badge");
+                                        
+                                        function isSectionReady(id, s) {
+                                            if (!s || !s.hardCopy) return false;
+                                            var cols = s.colors || {};
+                                            var fields = ["title", "details", "email", "mobile", "soft"];
+                                            for (var i = 0; i < fields.length; i++) {
+                                                if (cols[fields[i]] !== "g") return false;
+                                            }
+                                            var rowFiles = filesData.filter((f) => f.folder === id);
+                                            for (var j = 0; j < rowFiles.length; j++) {
+                                                if (rowFiles[j].color !== "g") return false;
+                                            }
+                                            return true;
+                                        }
+                                        
+                                        function applyFilters() {
+                                            var ids = Object.keys(sectionsData);
+                                            var q = (searchBoxEl.value || "").trim().toLowerCase();
+                                            var pendingOnly = filterPendingEl.classList.contains("active");
+                                            var readyCount = 0;
+                                            ids.forEach((id) => {
+                                                var s = sectionsData[id] || {};
+                                                var ready = isSectionReady(id, s);
+                                                if (ready) readyCount++;
+                                                var hay = [s.title || "", s.details || "", s.email || "", s.mobile || ""].join(" ").toLowerCase();
+                                                var visible = (!q || hay.indexOf(q) >= 0) && (!pendingOnly || !ready);
+                                                if (els[id]) els[id].box.classList.toggle("filtered-out", !visible);
+                                            });
+                                            statsBadgeEl.textContent = readyCount + "/" + ids.length + " READY";
+                                        }
+                                        
+                                        searchBoxEl.addEventListener("input", applyFilters);
+                                        filterPendingEl.addEventListener("click", function () {
+                                            var on = filterPendingEl.classList.toggle("active");
+                                            filterPendingEl.setAttribute("aria-pressed", on ? "true" : "false");
+                                            applyFilters();
+                                        });
+                                        
+                                        async function addHeader() {
+                                            const title = newHeaderEl.value.trim();
+                                            if (!title) return;
+                                            newHeaderEl.value = "";
+                                            try {
+                                                await set(push(dbRef(db, SECTIONS)), { title, details: "", created: Date.now() });
+                                            } catch (err) {
+                                                console.error(err);
+                                                newHeaderEl.value = title;
+                                            }
+                                        }
+                                        document.getElementById("add-header").addEventListener("click", addHeader);
+                                        document.getElementById("del-mode").addEventListener("click", function () { var on = document.getElementById("app").classList.toggle("del-mode"); this.setAttribute("aria-pressed", on ? "true" : "false"); });
+                                        newHeaderEl.addEventListener("keydown", (e) => { if (e.key === "Enter") addHeader(); });
+                                        
+                                        onValue(dbRef(db, SECTIONS), (snap) => { sectionsData = snap.val() || {}; render(); });
+                                        window.fileSync.listenFiles((list) => { filesData = list; render(); });
+                                        </script>
                 </body>
                 </html>
