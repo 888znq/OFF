@@ -203,7 +203,16 @@
                                                                                 .viewer-dl { position: absolute; top: 12px; right: 94px; background: #232326; color: #FFFFFF; border: 1px solid #FFFFFF; border-radius: 2px; padding: 8px 14px; font: inherit; cursor: pointer; }
                                                                                 .viewer-dl:hover, .viewer-dl:active, .viewer-dl:focus-visible { background: #00FF85; color: #000000; border-color: #00FF85; outline: 1px solid #00FF85; outline-offset: 1px; }
                                                                                 .viewer-img { cursor: zoom-in; transition: transform 0.18s ease; }
-                                                                                .viewer-img.zoomed { transform: scale(2); cursor: zoom-out; }
+                                                                                                                                                                .viewer-img.zoomed { transform: scale(2); cursor: zoom-out; }
+                                                                                .viewer { touch-action: pinch-zoom; overscroll-behavior: contain; }
+                                                                                .viewer-close, .viewer-dl, .viewer-name, .viewer-eye, .viewer-list { z-index: 1; }
+                                                                                .viewer-peek { position: absolute; inset: 0; margin: auto; max-width: calc(100% - 32px); max-height: calc(100% - 32px); pointer-events: none; }
+                                                                                .viewer-eye { position: absolute; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: var(--bg); color: #FFFFFF; border: 1px solid transparent; border-radius: 12px; box-shadow: var(--up); cursor: pointer; }
+                                                                                .viewer-eye:focus-visible { outline: 1px solid #00FF85; }
+                                                                                .viewer-list { position: absolute; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); width: min(300px, calc(100% - 24px)); max-height: 60%; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; padding: 8px; background: var(--bg); color: #FFFFFF; border-radius: 12px; box-shadow: var(--up); }
+                                                                                .viewer-list[hidden] { display: none; }
+                                                                                .viewer-list label { display: flex; align-items: center; gap: 10px; padding: 10px; font-size: 13px; overflow-wrap: anywhere; cursor: pointer; }
+                                                                                .viewer-list input { width: 20px; height: 20px; flex: none; accent-color: #00FF85; }
                                                                                                                 </style>
                 <style>
                                 /* Neumorphic theme (overrides) */
@@ -395,15 +404,135 @@
                                 });
                                 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !viewer.hidden) closeViewer(); });
                                 
-                                function openViewer(f) {
+                                                                viewer.insertAdjacentHTML("beforeend", `<button type="button" class="viewer-eye" aria-label="Show or hide images in swipe loop" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><div class="viewer-list" hidden></div><img class="viewer-img viewer-peek" alt="" draggable="false" hidden>`);
+                                const viewerEye = viewer.querySelector(".viewer-eye");
+                                const viewerList = viewer.querySelector(".viewer-list");
+                                const viewerPeek = viewer.querySelector(".viewer-peek");
+                                viewerImg.draggable = false;
+                                const skipped = new Set();
+                                try { JSON.parse(localStorage.getItem("swipeHidden") || "[]").forEach((x) => skipped.add(x)); } catch (e) {}
+                                let startY = null, dy = 0, next = null, swiped = false, busy = false;
+
+                                function isImage(f) {
                                     const imgExt = /\.(jpe?g|png|gif|webp|svg|avif|bmp)(\?|$)/i;
-                                    const isImg = (f.type || "").startsWith("image/") || imgExt.test(f.url || "") || imgExt.test(f.name || "");
-                                    if (!isImg) { window.open(f.url, "_blank", "noopener"); return; }
+                                    return (f.type || "").startsWith("image/") || imgExt.test(f.url || "") || imgExt.test(f.name || "");
+                                }
+                                function allImages() {
+                                    const byDate = (a, b) => (a.created || 0) - (b.created || 0);
+                                    return Object.keys(sectionsData)
+                                        .sort((a, b) => byDate(sectionsData[a], sectionsData[b]))
+                                        .flatMap((id) => filesData.filter((f) => f.folder === id && isImage(f)).sort(byDate));
+                                }
+                                function neighbour(step) {
+                                    if (!viewerFile) return null;
+                                    const all = allImages();
+                                    const at = all.findIndex((f) => f.id === viewerFile.id);
+                                    for (let k = 1; k <= all.length; k++) {
+                                        const f = all[(((at + step * k) % all.length) + all.length) % all.length];
+                                        if (f.id !== viewerFile.id && !skipped.has(f.id)) return f;
+                                    }
+                                    return null;
+                                }
+                                function showImage(f) {
                                     viewerFile = f;
                                     viewerName.textContent = f.name || "Image";
                                     viewerImg.classList.remove("zoomed");
                                     viewerImg.src = f.url;
                                     viewerImg.alt = f.name || "";
+                                }
+                                function resetSwipe() {
+                                    startY = null;
+                                    busy = false;
+                                    viewerPeek.hidden = true;
+                                    viewerImg.style.transition = "none";
+                                    viewerImg.style.transform = "";
+                                    void viewerImg.offsetWidth;
+                                    viewerImg.style.transition = "";
+                                }
+                                function place(img, y, animate) {
+                                    img.style.transition = animate ? "transform 0.22s ease" : "none";
+                                    img.style.transform = `translateY(${y}px)`;
+                                }
+                                function setList(open) {
+                                    viewerList.hidden = !open;
+                                    viewerEye.setAttribute("aria-expanded", open);
+                                    if (!open) {
+                                        if (viewerFile && skipped.has(viewerFile.id)) { const f = neighbour(1); if (f) showImage(f); }
+                                        return;
+                                    }
+                                    viewerList.textContent = "";
+                                    allImages().forEach((f) => {
+                                        const row = document.createElement("label");
+                                        const box = document.createElement("input");
+                                        box.type = "checkbox";
+                                        box.checked = !skipped.has(f.id);
+                                        box.addEventListener("change", () => {
+                                            if (box.checked) skipped.delete(f.id); else skipped.add(f.id);
+                                            try { localStorage.setItem("swipeHidden", JSON.stringify([...skipped])); } catch (e) {}
+                                        });
+                                        const title = (sectionsData[f.folder] && sectionsData[f.folder].title) || "";
+                                        row.append(box, `${title}: ${f.name}`);
+                                        viewerList.appendChild(row);
+                                    });
+                                }
+                                viewerEye.addEventListener("click", () => setList(viewerList.hidden));
+
+                                viewer.addEventListener("click", (e) => {
+                                    const outside = e.target === viewer || e.target === viewerImg;
+                                    if (swiped || (!viewerList.hidden && outside)) {
+                                        e.stopPropagation();
+                                        if (!swiped) setList(false);
+                                        swiped = false;
+                                    }
+                                }, true);
+                                viewer.addEventListener("pointerdown", (e) => {
+                                    swiped = false;
+                                    if (busy || !e.isPrimary || e.target.closest("button, .viewer-list") || !viewerList.hidden || viewerImg.classList.contains("zoomed")) return;
+                                    startY = e.clientY;
+                                    dy = 0;
+                                    next = null;
+                                });
+                                viewer.addEventListener("pointermove", (e) => {
+                                    if (startY === null || !e.isPrimary) return;
+                                    dy = e.clientY - startY;
+                                    if (!swiped) {
+                                        if (Math.abs(dy) < 8) return;
+                                        swiped = true;
+                                        viewer.setPointerCapture(e.pointerId);
+                                    }
+                                    const dir = dy < 0 ? 1 : -1;
+                                    next = neighbour(dir);
+                                    place(viewerImg, next ? dy : dy / 4);
+                                    viewerPeek.hidden = !next;
+                                    if (next) {
+                                        if (viewerPeek.getAttribute("src") !== next.url) viewerPeek.src = next.url;
+                                        place(viewerPeek, dy + dir * viewer.clientHeight);
+                                    }
+                                });
+                                function endSwipe(e) {
+                                    if (startY === null || !e.isPrimary) return;
+                                    startY = null;
+                                    if (!swiped) return;
+                                    const dir = dy < 0 ? 1 : -1;
+                                    const target = next;
+                                    const go = target && e.type === "pointerup" && Math.abs(dy) > 60;
+                                    busy = true;
+                                    place(viewerImg, go ? -dir * viewer.clientHeight : 0, true);
+                                    if (target) place(viewerPeek, go ? 0 : dir * viewer.clientHeight, true);
+                                    setTimeout(() => {
+                                        if (go && !viewer.hidden) showImage(target);
+                                        resetSwipe();
+                                    }, 230);
+                                }
+                                viewer.addEventListener("pointerup", endSwipe);
+                                viewer.addEventListener("pointercancel", endSwipe);
+
+                                function openViewer(f) {
+                                    if (!isImage(f)) { window.open(f.url, "_blank", "noopener"); return; }
+                                    resetSwipe();
+                                    viewerList.hidden = true;
+                                    viewerEye.setAttribute("aria-expanded", "false");
+                                    showImage(f);
                                     viewer.hidden = false;
                                 }
                 
