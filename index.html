@@ -216,14 +216,14 @@
                                                                                                                 </style>
                 <style>
                                 /* Neumorphic theme (overrides) */
-                                :root { --bg: #23262d; --surface: #23262d; --card: #23262d; --border: transparent; --line: transparent; --up: 4px 4px 9px #181a1f, -4px -4px 9px #2e323b; --up-sm: 2px 2px 5px #181a1f, -2px -2px 5px #2e323b; --in: inset 3px 3px 6px #181a1f, inset -3px -3px 6px #2e323b; }
+                                :root { color-scheme: light; --bg: #e8ebf0; --surface: #e8ebf0; --card: #e8ebf0; --fg: #1f2430; --muted: #5b6270; --accent: #047857; --danger: #C8102E; --border: transparent; --line: transparent; --up: 4px 4px 9px #c5c9d1, -4px -4px 9px #ffffff; --up-sm: 2px 2px 5px #c5c9d1, -2px -2px 5px #ffffff; --in: inset 3px 3px 6px #c5c9d1, inset -3px -3px 6px #ffffff; }
                 
                                 #app { border: 0; }
                                 #filter-bar { height: 56px; flex-basis: 56px; gap: 12px; background: var(--bg); border-bottom: 0; }
                                 #search-box { height: 34px; }
                                 #app #filter-pending { height: 34px; }
                                 #stats-badge { border-color: transparent; border-radius: 12px; box-shadow: var(--in); padding: 8px 12px; }
-                                .addbar { gap: 12px; border-top: 0; box-shadow: 0 -4px 10px #181a1f; }
+                                .addbar { gap: 12px; border-top: 0; box-shadow: 0 -4px 10px #c5c9d1; }
                 
                                 #app input, #app textarea { border-radius: 12px; box-shadow: var(--in); }
                 
@@ -248,9 +248,22 @@
                                 #app .s-hard.on { box-shadow: var(--in); }
                                 #app .file { border-radius: 9px; box-shadow: var(--up-sm); }
                 
-                                .viewer { background: rgba(35,38,45,0.96); }
+                                .viewer { background: rgba(232,235,240,0.96); }
                                 .viewer-close, .viewer-dl, .viewer-name { background: var(--bg); border-color: transparent; border-radius: 12px; box-shadow: var(--up); }
                                 .viewer-img { border-color: transparent; border-radius: 16px; box-shadow: var(--up); }
+                                .viewer-close, .viewer-dl, .viewer-name, .viewer-eye, .viewer-list { color: var(--fg); }
+                                .viewer-img { background: #FFFFFF; }
+                                .viewer-eye:focus-visible { outline-color: var(--accent); }
+                                .s-details .g { color: var(--accent); }
+                                #stats-badge { color: var(--accent); }
+                                #app [data-c="g"] { color: var(--accent); }
+                                #app [data-c="r"] { color: var(--danger); }
+                                #app .s-hard { color: var(--danger); }
+                                #app .s-hard.on { color: var(--accent); }
+                                #app .s-hard:not(.on):hover { color: var(--danger); }
+                                #app .cell .s-col[data-c="g"], #app .soft > .s-col[data-c="g"], #app .file .s-col[data-c="g"] { color: var(--accent) !important; }
+                                #app .cell .s-col[data-c="r"], #app .soft > .s-col[data-c="r"], #app .file .s-col[data-c="r"] { color: var(--danger) !important; }
+                                #app .c-details .s-details:focus { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, rgba(0,0,0,0.12) 23px, rgba(0,0,0,0.12) 24px); }
                                 </style>
                                 </head>
                                 <body>
